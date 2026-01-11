@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snow AI - Scripting Intelligence</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark-reasonable.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #050a14;
+            --sidebar-bg: rgba(8, 14, 28, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --snow-cyan: #00d2ff;     /* A cor principal */
+            --snow-blue: #007bff;
+            --text-main: #e0e6ed;
+            --text-dim: #94a3b8;
+            --card-bg: rgba(30, 41, 59, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 0% 0%, rgba(0, 210, 255, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 100% 100%, rgba(0, 123, 255, 0.08) 0%, transparent 40%);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- Scrollbar --- */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--snow-cyan); }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar-bg);
+            backdrop-filter: blur(15px);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            z-index: 20;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo-icon {
+            font-size: 26px;
+            color: var(--snow-cyan);
+            filter: drop-shadow(0 0 10px rgba(0, 210, 255, 0.5));
+            animation: spin-slow 10s linear infinite;
+        }
+        @keyframes spin-slow { 100% { transform: rotate(360deg); } }
+
+        .logo-text {
+            font-weight: 800;
+            font-size: 22px;
+            background: linear-gradient(90deg, #fff, var(--snow-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .new-chat-btn {
+            background: linear-gradient(90deg, rgba(0, 210, 255, 0.15), rgba(0, 123, 255, 0.15));
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .new-chat-btn:hover {
+            background: var(--snow-cyan);
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .history-section {
+            flex: 1;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .history-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .history-item {
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-dim);
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: 0.2s;
+            margin-bottom: 4px;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+        }
+
+        .footer-credits {
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid var(--glass-border);
+            font-size: 11px;
+            color: var(--text-dim);
+            text-align: center;
+        }
+        .footer-credits a { color: var(--snow-cyan); text-decoration: none; }
+
+        /* --- Main Area --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* BARRA SUPERIOR (HEADER) ONDE FICA O BOTÃO DE MODELOS */
+        .chat-header {
+            height: 60px;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center; /* Centraliza o botão */
+            padding: 0 20px;
+            background: rgba(5, 10, 20, 0.6);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+        }
+
+        .model-trigger-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            color: var(--snow-cyan);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .model-trigger-btn:hover {
+            background: rgba(0, 210, 255, 0.1);
+            border-color: var(--snow-cyan);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.2);
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        /* --- Mensagens --- */
+        .message {
+            display: flex;
+            gap: 15px;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: 0; } }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .avatar.user { background: #2d3748; color: #fff; }
+        .avatar.ai { 
+            background: linear-gradient(135deg, var(--snow-cyan), var(--snow-blue)); 
+            box-shadow: 0 0 10px rgba(0, 210, 255, 0.3);
+            color: #000;
+        }
+
+        .message-content {
+            flex: 1;
+            line-height: 1.6;
+            font-size: 15px;
+            padding-top: 6px;
+        }
+        .message-content strong { color: #fff; font-weight: 600; }
+        .message-content p { margin-bottom: 10px; }
+
+        /* Estilo dos Blocos de Código (Scripting) */
+        pre {
+            background: #0d1117 !important;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            margin: 15px 0;
+            position: relative;
+        }
+        
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 12px;
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            border-radius: 8px 8px 0 0;
+            font-size: 12px;
+            color: #8b949e;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .copy-btn {
+            background: none;
+            border: none;
+            color: #8b949e;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.2s;
+        }
+        .copy-btn:hover { color: var(--snow-cyan); }
+
+        code {
+            font-family: 'JetBrains Mono', monospace !important;
+            font-size: 14px;
+            background: transparent !important;
+        }
+
+        /* --- Input Area --- */
+        .input-area {
+            padding: 20px;
+            background: var(--bg-dark);
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: center;
+        }
+
+        .input-wrapper {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            transition: 0.3s;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--snow-cyan);
+            background: rgba(0, 210, 255, 0.02);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.1);
+        }
+
+        textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #fff;
+            resize: none;
+            height: 24px;
+            max-height: 200px;
+            outline: none;
+            font-family: inherit;
+            line-height: 1.5;
+            padding-bottom: 2px;
+        }
+
+        .icon-btn {
+            color: var(--text-dim);
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 5px;
+            transition: 0.2s;
+        }
+        .icon-btn:hover { color: #fff; }
+
+        .send-btn {
+            background: var(--snow-cyan);
+            color: #000;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 14px;
+        }
+        .send-btn:hover {
+            box-shadow: 0 0 10px var(--snow-cyan);
+            transform: scale(1.05);
+        }
+
+        /* --- Modal (UI de Modelos) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: none; /* Hidden */
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #0f172a;
+            border: 1px solid var(--snow-cyan);
+            border-radius: 16px;
+            width: 420px;
+            padding: 25px;
+            box-shadow: 0 0 40px rgba(0, 210, 255, 0.15);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .model-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: 0.2s;
+        }
+
+        .model-card:hover { background: rgba(255, 255, 255, 0.07); }
+        
+        .model-card.active {
+            border-color: var(--snow-cyan);
+            background: rgba(0, 210, 255, 0.05);
+        }
+
+        .model-card h4 { color: #fff; font-size: 14px; margin-bottom: 4px; }
+        .model-card p { color: var(--text-dim); font-size: 11px; }
+
+        .thinking-toggle {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        /* Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #333; transition: .4s; border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 16px; width: 16px;
+            left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--snow-cyan); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        .close-btn {
+            width: 100%;
+            padding: 12px;
+            background: #fff;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            margin-top: 20px;
+            cursor: pointer;
+        }
+        .close-btn:hover { background: var(--snow-cyan); }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .sidebar { position: absolute; height: 100%; transform: translateX(-100%); transition: 0.3s; }
+            .sidebar.show { transform: translateX(0); }
+            .chat-header { justify-content: space-between; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar" id="sidebar">
+        <div class="logo-area">
+            <i class="fa-solid fa-snowflake logo-icon"></i>
+            <span class="logo-text">Snow AI</span>
+        </div>
+
+        <button class="new-chat-btn" onclick="startNewChat()">
+            <i class="fa-solid fa-plus"></i> Novo Chat
+        </button>
+
+        <div class="history-section">
+            <div class="history-label">Histórico</div>
+            <div id="historyList">
+                </div>
+        </div>
+
+        <div class="footer-credits">
+            <p>Credits: Vini & NexusTESTER</p>
+            <p style="margin-top:5px; opacity:0.7"><a href="https://getsnow.vercel.app" target="_blank">getsnow.vercel.app</a></p>
+            <p style="margin-top:2px; font-size:10px; opacity:0.5">Snow v1.0 Beta</p>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="chat-header">
+            <button class="model-trigger-btn" onclick="openModelUI()">
+                <i class="fa-solid fa-microchip"></i>
+                <span id="modelNameDisplay">Snw 3 Pro</span>
+                <i class="fa-solid fa-chevron-down" style="font-size:10px; opacity:0.7"></i>
+            </button>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="message">
+                <div class="avatar ai"><i class="fa-solid fa-snowflake"></i></div>
+                <div class="message-content">
+                    <p>Olá! Eu sou a <strong>Snow AI</strong>.</p>
+                    <p>Estou pronta para gerar scripts Lua, HTML e resolver problemas complexos no executor Snow.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <button class="icon-btn" onclick="document.getElementById('fileUpload').click()">
+                    <i class="fa-solid fa-paperclip"></i>
+                </button>
+                <input type="file" id="fileUpload" hidden onchange="alert('Arquivo carregado visualmente!')">
+
+                <textarea id="userInput" placeholder="Digite seu script ou pergunta..." rows="1"></textarea>
+
+                <button class="icon-btn send-btn" onclick="sendMessage()">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modelModal">
+        <div class="modal-content">
+            <div class="modal-title">
+                <i class="fa-solid fa-layer-group" style="color:var(--snow-cyan)"></i> Modelos Snow
+            </div>
+
+            <div class="model-card active" id="card-pro" onclick="setModel('pro')">
+                <div>
+                    <h4>Snw 3 Pro <span style="background:var(--snow-cyan); color:#000; padding:1px 4px; font-size:9px; border-radius:3px;">MAX</span></h4>
+                    <p>Modelo mais inteligente (glm-4.5). Ideal para scripts pesados.</p>
+                </div>
+                <i class="fa-solid fa-check-circle" id="check-pro" style="color:var(--snow-cyan)"></i>
+            </div>
+
+            <div class="thinking-toggle" id="thinkRow">
+                <span><i class="fa-solid fa-brain"></i> Modo Pensamento (Deep Think)</span>
+                <label class="switch">
+                    <input type="checkbox" id="thinkingMode">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="model-card" id="card-mini" onclick="setModel('mini')" style="margin-top:15px;">
+                <div>
+                    <h4>Snw 3 Mini</h4>
+                    <p>Versão Lite (glm-4.5-air). Rápido e eficiente.</p>
+                </div>
+                <i class="fa-regular fa-circle" id="check-mini" style="color:#666"></i>
+            </div>
+
+            <button class="close-btn" onclick="closeModelUI()">Confirmar</button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO ---
+        const API_KEY = "ddc-a4f-465c7d7e1560473bba29df01bbda295a";
+        const API_ENDPOINT = "https://api.a4f.co/v1/chat/completions";
+
+        let currentModel = 'pro'; // 'pro' | 'mini'
+        let chatHistory = JSON.parse(localStorage.getItem('snowHistory')) || [];
+        let currentChatId = Date.now();
+
+        // --- SISTEMA DE UI ---
+        
+        function openModelUI() {
+            document.getElementById('modelModal').style.display = 'flex';
+        }
+
+        function closeModelUI() {
+            document.getElementById('modelModal').style.display = 'none';
+        }
+
+        function setModel(type) {
+            currentModel = type;
+            
+            // UI Updates
+            const cardPro = document.getElementById('card-pro');
+            const cardMini = document.getElementById('card-mini');
+            const checkPro = document.getElementById('check-pro');
+            const checkMini = document.getElementById('check-mini');
+            const thinkRow = document.getElementById('thinkRow');
+            const display = document.getElementById('modelNameDisplay');
+
+            if (type === 'pro') {
+                cardPro.classList.add('active');
+                cardMini.classList.remove('active');
+                checkPro.className = 'fa-solid fa-check-circle';
+                checkPro.style.color = 'var(--snow-cyan)';
+                checkMini.className = 'fa-regular fa-circle';
+                thinkRow.style.opacity = '1';
+                thinkRow.style.pointerEvents = 'all';
+                display.innerText = 'Snw 3 Pro';
+            } else {
+                cardMini.classList.add('active');
+                cardPro.classList.remove('active');
+                checkMini.className = 'fa-solid fa-check-circle';
+                checkMini.style.color = 'var(--snow-cyan)';
+                checkPro.className = 'fa-regular fa-circle';
+                checkPro.style.color = '#666';
+                thinkRow.style.opacity = '0.4';
+                thinkRow.style.pointerEvents = 'none';
+                display.innerText = 'Snw 3 Mini';
+            }
+        }
+
+        // Auto Resize Textarea
+        const textarea = document.getElementById('userInput');
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = this.scrollHeight + 'px';
+            if(this.value === '') this.style.height = '24px';
+        });
+
+        // Shift+Enter Logic
+        textarea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // --- LÓGICA DO CHAT ---
+
+        function appendMessage(role, text) {
+            const container = document.getElementById('chatContainer');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message';
+
+            const avatar = document.createElement('div');
+            avatar.className = `avatar ${role}`;
+            avatar.innerHTML = role === 'user' ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-snowflake"></i>';
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+
+            if (role === 'ai') {
+                // Markdown Parsing
+                contentDiv.innerHTML = marked.parse(text);
+                
+                // Code Highlights & Copy Button
+                contentDiv.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                    const pre = block.parentElement;
+                    
+                    // Header for code block
+                    const header = document.createElement('div');
+                    header.className = 'code-header';
+                    const lang = block.className.replace('hljs language-', '').toUpperCase() || 'CODE';
+                    header.innerHTML = `
+                        <span>${lang}</span>
+                        <button class="copy-btn" onclick="copyCode(this)">
+                            <i class="fa-regular fa-copy"></i> Copiar
+                        </button>
+                    `;
+                    pre.insertBefore(header, block);
+                });
+            } else {
+                contentDiv.innerText = text;
+            }
+
+            msgDiv.appendChild(avatar);
+            msgDiv.appendChild(contentDiv);
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // 1. Limpa input e mostra user msg
+            input.value = '';
+            input.style.height = '24px';
+            appendMessage('user', text);
+
+            // 2. Cria Loading ID
+            const loadingId = 'load-' + Date.now();
+            const container = document.getElementById('chatContainer');
+            const loadDiv = document.createElement('div');
+            loadDiv.className = 'message';
+            loadDiv.id = loadingId;
+            
+            const isThinking = currentModel === 'pro' && document.getElementById('thinkingMode').checked;
+            const statusText = isThinking ? "Pensando profundamente... (Isso pode levar um momento)" : "Digitando...";
+
+            loadDiv.innerHTML = `
+                <div class="avatar ai"><i class="fa-solid fa-snowflake fa-spin"></i></div>
+                <div class="message-content" style="color:var(--text-dim); display:flex; align-items:center;">
+                    ${statusText}
+                </div>
+            `;
+            container.appendChild(loadDiv);
+            container.scrollTop = container.scrollHeight;
+
+            // 3. Configura API Payload
+            let apiModel = (currentModel === 'pro') ? "provider-8/glm-4.5" : "provider-5/glm-4.5-air";
+
+            const systemPrompt = `Você é a Snow AI, uma inteligência artificial extremamente potente focada 100% em scripting (Lua, Roblox, HTML, JS). 
+            Seu ambiente é o Snow Executor v1.0 Beta (PC). 
+            Seus criadores são Vini e NexusTESTER. 
+            Você deve fornecer scripts completos, destacados e funcionais.
+            Modelo Atual: ${currentModel === 'pro' ? 'Snw 3 Pro' : 'Snw 3 Mini'}.`;
+
+            try {
+                // Simula "Pensamento" se ativado
+                if (isThinking) await new Promise(r => setTimeout(r, 2500));
+
+                const response = await fetch(API_ENDPOINT, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: apiModel,
+                        messages: [
+                            { role: "system", content: systemPrompt },
+                            { role: "user", content: text }
+                        ]
+                    })
+                });
+
+                const data = await response.json();
+                document.getElementById(loadingId).remove();
+
+                if (data.choices && data.choices[0]) {
+                    const aiReply = data.choices[0].message.content;
+                    appendMessage('ai', aiReply);
+                    saveHistory(text, aiReply);
+                } else {
+                    appendMessage('ai', "Erro: A API não retornou uma resposta válida.");
+                }
+
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                appendMessage('ai', "Erro de conexão: " + err.message);
+            }
+        }
+
+        function copyCode(btn) {
+            const code = btn.closest('pre').querySelector('code').innerText;
+            navigator.clipboard.writeText(code);
+            const original = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado!';
+            setTimeout(() => btn.innerHTML = original, 2000);
+        }
+
+        // --- HISTÓRICO ---
+        function saveHistory(uMsg, aMsg) {
+            let chat = chatHistory.find(c => c.id === currentChatId);
+            if (!chat) {
+                chat = {
+                    id: currentChatId,
+                    title: uMsg.substring(0, 25) + '...',
+                    msgs: []
+                };
+                chatHistory.unshift(chat);
+            }
+            chat.msgs.push({ u: uMsg, a: aMsg });
+            localStorage.setItem('snowHistory', JSON.stringify(chatHistory));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            chatHistory.forEach(c => {
+                const el = document.createElement('div');
+                el.className = 'history-item';
+                el.innerText = c.title;
+                el.onclick = () => loadChat(c.id);
+                list.appendChild(el);
+            });
+        }
+
+        function loadChat(id) {
+            currentChatId = id;
+            const chat = chatHistory.find(c => c.id === id);
+            const container = document.getElementById('chatContainer');
+            container.innerHTML = '';
+            chat.msgs.forEach(m => {
+                appendMessage('user', m.u);
+                appendMessage('ai', m.a);
+            });
+        }
+
+        function startNewChat() {
+            currentChatId = Date.now();
+            document.getElementById('chatContainer').innerHTML = `
+                <div class="message">
+                    <div class="avatar ai"><i class="fa-solid fa-snowflake"></i></div>
+                    <div class="message-content">
+                        <p>Olá! Eu sou a <strong>Snow AI</strong>.</p>
+                        <p>Novo chat iniciado. Qual script vamos criar?</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Init
+        renderHistory();
+        setModel('pro'); // Default
+
+    </script>
+</body>
+</html>
